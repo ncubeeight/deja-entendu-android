@@ -1,5 +1,6 @@
 package com.ncubeeight.dejaentendu.ui
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -14,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -33,6 +35,7 @@ import com.ncubeeight.dejaentendu.samples.ImportedTextSampleStore
 import com.ncubeeight.dejaentendu.samples.id
 import com.ncubeeight.dejaentendu.samples.kind
 import com.ncubeeight.dejaentendu.samples.runnerInput
+import com.ncubeeight.dejaentendu.settings.AppSettingsStore
 import com.ncubeeight.dejaentendu.studynotes.VocabularyStore
 
 private data class TabItem(val screen: Screen, val label: String, val icon: ImageVector)
@@ -69,8 +72,22 @@ fun AppNavigation() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
+    // The destination is null for the first frame, which is Home.
+    val isHome = currentDestination?.hasRoute(Screen.Home::class) != false
+
+    // Read once, before HomeScreen records that Home has been seen, so the
+    // full header stays for this whole first session and later launches get
+    // the compact one. Mirrors iOS's HomeSummaryView.
+    val context = LocalContext.current
+    val isFirstLaunch = rememberSaveable { !AppSettingsStore.hasCompletedFirstHomeLaunch(context) }
 
     Scaffold(
+        topBar = {
+            AppHeader(
+                showFull = isHome && isFirstLaunch,
+                onExampleInteractionClick = if (isHome) ({ navController.navigate(Screen.Iroha) }) else null,
+            )
+        },
         bottomBar = {
             NavigationBar {
                 for (tab in tabs) {
@@ -108,7 +125,9 @@ fun AppNavigation() {
         NavHost(
             navController = navController,
             startDestination = Screen.Home,
-            modifier = Modifier.padding(padding),
+            // Consumed so each screen's own Scaffold and top bar don't leave
+            // room for the status and navigation bars a second time.
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
         ) {
             composable<Screen.Home> {
                 HomeScreen(
@@ -120,7 +139,6 @@ fun AppNavigation() {
                             launchSingleTop = true
                         }
                     },
-                    onExampleInteractionClick = { navController.navigate(Screen.Iroha) },
                 )
             }
             composable<Screen.Iroha> {

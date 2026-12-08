@@ -18,7 +18,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircle
-import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
@@ -35,7 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -74,7 +72,7 @@ private const val WORD_GRID_COLUMNS = 3
 
 /**
  * Home tab: a quick-glance summary, mirroring iOS's HomeSummaryView.swift
- * — a gradient banner, recent recordings ("Continue studying"), and a
+ * — below the app header (see [AppHeader]), recent recordings ("Continue studying"), and a
  * vocabulary preview grid ("Words to review"), with placeholder words
  * shown only until the user has real vocabulary. Tapping a placeholder
  * word adds it to the real Vocabulary list and opens its flashcard —
@@ -87,7 +85,6 @@ fun HomeScreen(
     onSampleClick: (AnySample) -> Unit,
     onEntryClick: (VocabularyEntry) -> Unit,
     onImportRecordingClick: () -> Unit,
-    onExampleInteractionClick: () -> Unit,
 ) {
     val context = LocalContext.current
     var audioRecordings by remember { mutableStateOf(ImportedRecordingStore.load(context)) }
@@ -98,14 +95,6 @@ fun HomeScreen(
     var isAddWordVisible by remember { mutableStateOf(false) }
     var isTextImportVisible by remember { mutableStateOf(false) }
     var isImageImportVisible by remember { mutableStateOf(false) }
-
-    // Captured once when Home first enters composition, before the
-    // LaunchedEffect below flips the persisted flag — so the full banner
-    // stays up for this entire session even though the flag itself is
-    // updated almost immediately. Only the *next* launch reads the
-    // updated value and gets the compact banner. Mirrors iOS's
-    // HomeSummaryView.init capturing @State before .task runs.
-    val showFullHeader = remember { !AppSettingsStore.hasCompletedFirstHomeLaunch(context) }
 
     OnResume {
         audioRecordings = ImportedRecordingStore.load(context)
@@ -154,26 +143,6 @@ fun HomeScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize().background(AppColors.homeBackground).verticalScroll(rememberScrollState())) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onExampleInteractionClick)
-                .padding(horizontal = 20.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Filled.AutoStories, contentDescription = if (showFullHeader) null else "Example interaction", tint = AppColors.coral, modifier = Modifier.size(20.dp))
-            if (showFullHeader) {
-                Text(
-                    "Example interaction",
-                    color = AppColors.coral,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(start = 8.dp),
-                )
-            }
-        }
-
-        TitleBanner(showFullHeader)
-
         Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
             ContinueStudyingSection(samples, onSampleClick, ::deleteSample)
             WordsToReviewSection(
@@ -243,39 +212,6 @@ fun HomeScreen(
                 imageSamples = ImportedImageSampleStore.load(context)
             },
         )
-    }
-}
-
-@Composable
-private fun TitleBanner(showFull: Boolean) {
-    val gradient = Brush.linearGradient(colors = listOf(AppColors.headerGradientStart, AppColors.headerGradientEnd))
-    if (showFull) {
-        Column(
-            modifier = Modifier.fillMaxWidth().background(gradient).padding(vertical = 40.dp, horizontal = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text("Déjà Entendu", color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-            Text(
-                "You heard it before.\nLet's try to remember it.",
-                color = Color.White.copy(alpha = 0.85f),
-                textAlign = TextAlign.Center,
-            )
-        }
-    } else {
-        // Shown on every launch after the first — the user already knows
-        // the brand by then, so this drops the tagline and shrinks to a
-        // narrow band, trading hero space for more vocabulary on screen.
-        Box(modifier = Modifier.fillMaxWidth().background(gradient).padding(vertical = 14.dp, horizontal = 20.dp)) {
-            Text(
-                "Déjà Entendu",
-                color = Color.White,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
     }
 }
 
