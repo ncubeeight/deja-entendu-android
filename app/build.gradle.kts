@@ -36,8 +36,8 @@ android {
         // install fine and just see those features reported unavailable.
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.2.0-beta4"
+        versionCode = 8
+        versionName = "1.2.0-beta5"
     }
 
     signingConfigs {
