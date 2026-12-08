@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import com.ncubeeight.dejaentendu.studynotes.FlashcardDetails
 import com.ncubeeight.dejaentendu.studynotes.FlashcardGenerator
 import com.ncubeeight.dejaentendu.studynotes.GlossaryStore
+import com.ncubeeight.dejaentendu.studynotes.PronunciationGuide
 import com.ncubeeight.dejaentendu.studynotes.VocabularyEntry
 import com.ncubeeight.dejaentendu.studynotes.VocabularyStore
 import com.ncubeeight.dejaentendu.ui.theme.AppColors
@@ -52,7 +53,8 @@ private sealed interface FlashcardStatus {
 }
 
 /**
- * A dedicated page for one vocabulary term: pronunciation, translation,
+ * A dedicated page for one vocabulary term: pronunciation (where
+ * [PronunciationGuide] has one worth showing), translation,
  * and an example sentence with the term highlighted. Generated on-device
  * the first time this opens, then cached on the entry so reopening it is
  * instant. Mirrors iOS's VocabularyFlashcardView.swift, including its two
@@ -179,7 +181,10 @@ fun VocabularyFlashcardScreen(entry: VocabularyEntry) {
             is FlashcardStatus.Loading -> CircularProgressIndicator()
             is FlashcardStatus.Failed -> Text(current.reason, color = AppColors.adaptiveInkSoft)
             is FlashcardStatus.Ready -> {
-                LabeledValue("Pronunciation", current.details.pronunciation)
+                val guide = remember(entry.text, entry.language, current.details.pronunciation) {
+                    PronunciationGuide.shown(entry.text, entry.language, current.details.pronunciation)
+                }
+                if (guide != null) LabeledValue("Pronunciation", guide)
                 LabeledValue("Translation", current.details.translation)
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
